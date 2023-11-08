@@ -21,13 +21,17 @@ wget --no-parent --no-directories -r https://sharehost.hms.harvard.edu/genetics/
 # Get rid of hanging index files
 rm index.html*
 
+# Rename the phased haplotypes 
+for CHROM in `seq 1 22`; do
+    mv cteam_extended.v4.PS3_phase.public.chr${CHROM}.vcf.gz chr${CHROM}.vcf.gz
+    mv cteam_extended.v4.PS3_phase.public.chr${CHROM}.vcf.gz.csi chr${CHROM}.vcf.gz.csi
+done
+
 # Download mask files into a mask subdirectory
+mkdir -p mask; cd mask
 wget ftp://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/supporting/accessible_genome_masks/20140520.strict_mask.autosomes.bed
-```
 
-As a secondary processing step, we split the bed file into different chromosomes for easy access. Let's make a python script to do this:
-
-```sh
+# Split the mask by chromosome 
 python <<EOF
 import pandas as pd 
 
@@ -39,18 +43,24 @@ for chrom, chrom_df in all_autosomes.groupby("CHR"):
 EOF
 ```
 
-For convenience, we can rename these files to suit the expectations of the pipeline.
+All of the included pipelines use the idea of an "analysis" file to describe configuration options. We can create a simple example to run: 
 
-```sh
-for CHROM in `seq 1 22`; do
-    mv cteam_extended.v4.PS3_phase.public.chr${CHROM}.vcf.gz chr${CHROM}.vcf.gz
-    mv cteam_extended.v4.PS3_phase.public.chr${CHROM}.vcf.gz.csi chr${CHROM}.vcf.gz.csi
-done
-```
+`analyses/test_new.json` looks like: 
 
-All of the included pipelines use the idea of an "analysis" file to describe configuration options. We can use an included test analysis to ensure that our pipeline is working. 
-
-The `analyses/test.json` looks like: 
-
+```json
+{
+	"name": "test",
+	"description": "A run with lower initial migration.",
+	"source": {
+		"S_French-1": "SGDP"},
+	"sink" : { 
+		"S_Yoruba-1": "SGDP"},
+	"sink_segs" : { 
+		"S_Yoruba-1": "SGDP"},
+	"Np": 10,
+	"EM": 2,
+	"seed": 1,
+	"replicates": 1
+}
 ```
 
